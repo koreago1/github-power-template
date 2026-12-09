@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GitHub Power Template</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0d1117;
+      --card: #161b22;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #58a6ff;
+      --green: #3fb950;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .container { max-width: 920px; margin: 0 auto; padding: 3rem 1.5rem; }
+    .badge {
+      display: inline-block;
+      padding: 0.25rem 0.7rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--green);
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    h1 { font-size: 2.3rem; margin: 1rem 0 0.5rem; }
+    p.lead { color: var(--muted); font-size: 1.1rem; margin-bottom: 2rem; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 1rem;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem;
+    }
+    .card h2 { font-size: 1.05rem; margin: 0 0 0.4rem; color: var(--accent); }
+    .card p { margin: 0; color: var(--muted); font-size: 0.92rem; }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <span class="badge">GitHub Pages · Actions Deployed</span>
+    <h1>GitHub Power Template</h1>
+    <p class="lead">
+      CI/CD, CodeQL 보안 분석, Dependabot, 자동 릴리스, PR 자동화, Codespaces,
+      Repository Rulesets까지 GitHub의 핵심 기능을 모두 갖춘 표준 템플릿 저장소입니다.
+    </p>
+    <section class="grid">
+      <article class="card">
+        <h2>GitHub Actions CI/CD</h2>
+        <p>Node 20/22 매트릭스 빌드, 테스트, 동시성 제어, Job Summary 리포트를 자동 실행합니다.</p>
+      </article>
+      <article class="card">
+        <h2>CodeQL &amp; Dependency Review</h2>
+        <p>애플리케이션 코드와 워크플로 파일을 정적 분석하고 취약한 의존성 PR을 차단합니다.</p>
+      </article>
+      <article class="card">
+        <h2>Dependabot &amp; Secret Scanning</h2>
+        <p>매주 의존성과 GitHub Actions 버전을 그룹 PR로 자동 업데이트하며 시크릿 유출을 차단합니다.</p>
+      </article>
+      <article class="card">
+        <h2>Release Drafter &amp; Releases</h2>
+        <p>PR 라벨 기반 릴리스 노트를 자동 초안 작성하고 태그 푸시 시 릴리스 아티팩트를 배포합니다.</p>
+      </article>
+      <article class="card">
+        <h2>Collaboration &amp; Governance</h2>
+        <p>YAML 이슈 폼, PR 체크리스트, 자동 라벨러, Conventional PR 검사, Stale 봇을 제공합니다.</p>
+      </article>
+      <article class="card">
+        <h2>Codespaces &amp; Rulesets</h2>
+        <p>클라우드 개발 환경(.devcontainer)과 원클릭 Ruleset/라벨/보안 부트스트랩 스크립트를 포함합니다.</p>
+      </article>
+    </section>
+  </main>
+</body>
+</html>
