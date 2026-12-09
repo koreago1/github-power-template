@@ -13,35 +13,49 @@ on:
 
 permissions:
   contents: write
+  id-token: write
+  attestations: write
 
 jobs:
   release:
     name: Build & Publish GitHub Release
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TAG_NAME: ${{ inputs.tag || github.ref_name }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
           node-version: 22
 
-      - name: Verify tests & build
+      - name: Verify lint, tests & build
         run: |
+          npm run lint
           npm test
           npm run build
 
-      - name: Package release archive
+      - name: Package release archive & checksums
         run: |
-          TAG_NAME="${{ inputs.tag || github.ref_name }}"
           tar -czf "release-${TAG_NAME}.tar.gz" src dist package.json README.md LICENSE
+          sha256sum "release-${TAG_NAME}.tar.gz" > SHA256SUMS.txt
+
+      - name: Attest build provenance (SLSA)
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: release-*.tar.gz
 
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG_NAME: ${{ inputs.tag || github.ref_name }}
         run: |
-          gh release create "$TAG_NAME" "release-${TAG_NAME}.tar.gz" \
+          gh release create "$TAG_NAME" "release-${TAG_NAME}.tar.gz" SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
             --title "$TAG_NAME" \
             --generate-notes

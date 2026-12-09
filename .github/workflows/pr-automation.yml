@@ -1,17 +1,22 @@
 name: PR Automation
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, synchronize, reopened]
 
 permissions:
   contents: read
-  pull-requests: write
+  pull-requests: read
 
 jobs:
   auto-label:
     name: Auto-Label PR by Changed Paths
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+    permissions:
+      contents: read
+      pull-requests: write
     steps:
       - uses: actions/labeler@v7
         with:
@@ -20,6 +25,7 @@ jobs:
   conventional-title:
     name: Validate Conventional PR Title
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: amannn/action-semantic-pull-request@v6
         env:
