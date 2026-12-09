@@ -14,7 +14,9 @@ param(
     [string]$Repo,
 
     [switch]$AsTemplate,
-    [switch]$EnablePages
+    [switch]$EnablePages,
+    # Adds required status checks + CodeQL gate to the main ruleset (use once CI/CodeQL workflows exist)
+    [switch]$RequireChecks
 )
 
 $ErrorActionPreference = "Continue"
@@ -79,6 +81,8 @@ Invoke-GhCheck "Enable Secret Scanning & Push Protection (public/GHAS repos)" {
         security_and_analysis = @{
             secret_scanning = @{ status = "enabled" }
             secret_scanning_push_protection = @{ status = "enabled" }
+            secret_scanning_validity_checks = @{ status = "enabled" }
+            secret_scanning_non_provider_patterns = @{ status = "enabled" }
         }
     } | ConvertTo-Json -Depth 4
     $secJson | gh api -X PATCH "repos/$Repo" --input - | Out-Null
@@ -112,6 +116,43 @@ Invoke-GhCheck "Create/Verify 'Protect main' Repository Ruleset" {
         Write-Host "    Ruleset 'Protect main' already exists; skipping." -ForegroundColor Gray
         $global:LASTEXITCODE = 0
     } else {
+        $mainRules = @(
+            @{ type = "deletion" },
+            @{ type = "non_fast_forward" },
+            @{ type = "required_linear_history" },
+            @{
+                type       = "pull_request"
+                parameters = @{
+                    dismiss_stale_reviews_on_push     = $true
+                    require_code_owner_review         = $false
+                    require_last_push_approval        = $false
+                    required_approving_review_count   = 0
+                    required_review_thread_resolution = $true
+                }
+            }
+        )
+        if ($RequireChecks) {
+            $mainRules += @{
+                type       = "required_status_checks"
+                parameters = @{
+                    strict_required_status_checks_policy = $false
+                    required_status_checks = @(
+                        @{ context = "Lint, Test & Build (Node 22)"; integration_id = 15368 },
+                        @{ context = "Lint, Test & Build (Node 24)"; integration_id = 15368 },
+                        @{ context = "Check Dependency Vulnerabilities & Licenses"; integration_id = 15368 },
+                        @{ context = "Validate Conventional PR Title"; integration_id = 15368 }
+                    )
+                }
+            }
+            $mainRules += @{
+                type       = "code_scanning"
+                parameters = @{
+                    code_scanning_tools = @(
+                        @{ tool = "CodeQL"; alerts_threshold = "errors"; security_alerts_threshold = "high_or_higher" }
+                    )
+                }
+            }
+        }
         $rulesetJson = @{
             name        = "Protect main"
             target      = "branch"
@@ -122,23 +163,27 @@ Invoke-GhCheck "Create/Verify 'Protect main' Repository Ruleset" {
                     exclude = @()
                 }
             }
-            rules       = @(
-                @{ type = "deletion" },
-                @{ type = "non_fast_forward" },
-                @{ type = "required_linear_history" },
-                @{
-                    type       = "pull_request"
-                    parameters = @{
-                        dismiss_stale_reviews_on_push     = $true
-                        require_code_owner_review         = $false
-                        require_last_push_approval        = $false
-                        required_approving_review_count   = 0
-                        required_review_thread_resolution = $true
-                    }
-                }
-            )
-        } | ConvertTo-Json -Depth 6
+            rules       = $mainRules
+        } | ConvertTo-Json -Depth 10
         $rulesetJson | gh api -X POST "repos/$Repo/rulesets" --input - | Out-Null
+    }
+}
+
+# 4b. Tag protection ruleset: block deleting/moving published release tags (v*)
+Invoke-GhCheck "Create/Verify 'Protect release tags' Repository Ruleset" {
+    $existingTags = gh api "repos/$Repo/rulesets" --jq '.[].name' 2>$null
+    if ($existingTags -contains "Protect release tags") {
+        Write-Host "    Ruleset 'Protect release tags' already exists; skipping." -ForegroundColor Gray
+        $global:LASTEXITCODE = 0
+    } else {
+        $tagJson = @{
+            name        = "Protect release tags"
+            target      = "tag"
+            enforcement = "active"
+            conditions  = @{ ref_name = @{ include = @("refs/tags/v*"); exclude = @() } }
+            rules       = @(@{ type = "deletion" }, @{ type = "update" })
+        } | ConvertTo-Json -Depth 6
+        $tagJson | gh api -X POST "repos/$Repo/rulesets" --input - | Out-Null
     }
 }
 

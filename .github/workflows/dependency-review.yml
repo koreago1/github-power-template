@@ -12,9 +12,12 @@ jobs:
   dependency-review:
     name: Check Dependency Vulnerabilities & Licenses
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Dependency Review
         uses: actions/dependency-review-action@v5
